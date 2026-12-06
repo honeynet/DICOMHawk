@@ -1,0 +1,25 @@
+# Secrets and local configuration
+.env
+*.env
+!*.env.example
+
+# Dependencies
+node_modules/
+
+# Runtime artifacts
+API/uploads/*
+!API/uploads/.gitkeep
+dicom_server/storage/
+*.log
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

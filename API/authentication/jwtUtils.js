@@ -14,8 +14,21 @@ const ADMIN_REFRESH_TOKEN_SECRET = process.env.ADMIN_REFRESH_TOKEN_SECRET;
 // console.log('Curious Admin Token: ', process.env.ADMIN_SECRET);
 // console.log('Curious Admin Refresh Token: ', process.env.ADMIN_REFRESH_TOKEN_SECRET);
 
-if (!ACCESS_TOKEN_SECRET || !REFRESH_TOKEN_SECRET || !ADMIN_SECRET) {
-    throw new Error("No JWT secrets present");
+// Every secret below is used to sign *and* verify tokens, so a missing one
+// must stop startup rather than surface later as a confusing runtime error.
+// ADMIN_REFRESH_TOKEN_SECRET was previously unchecked.
+const requiredSecrets = {
+    ACCESS_TOKEN_SECRET,
+    REFRESH_TOKEN_SECRET,
+    ADMIN_SECRET,
+    ADMIN_REFRESH_TOKEN_SECRET,
+};
+const missingSecrets = Object.keys(requiredSecrets).filter((name) => !requiredSecrets[name]);
+if (missingSecrets.length > 0) {
+    throw new Error(
+        `Missing required JWT secret(s): ${missingSecrets.join(", ")}. ` +
+        "Set them in the environment (see API/.env.example); they are deliberately not committed."
+    );
 }
 
 // Generate Access Token (5 minutes)
