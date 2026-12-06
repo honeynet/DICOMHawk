@@ -1,5 +1,6 @@
 const redisClient= require("./dbConnectors/redisConnector");
 const fs = require('fs');
+const crypto = require('crypto');
 const threat_intelligence= require('./theatIntelligence')
 function getClientIp(req) {
     const ip = req.headers['x-forwarded-for'] || req.connection.remoteAddress || req.socket.remoteAddress || '';
@@ -43,7 +44,10 @@ async function isIpScanned(ip){
         ip: ip,
         timestamp: new Date().toISOString().slice(0, 19),
         messevent: event,
-        sessionId: process.env.SESSION_SECRET.substring(0, 4) + Date.now().toString().substring(0, 10),
+        // Was SESSION_SECRET.substring(0, 4), which put secret-derived bytes in
+        // every log line and threw a TypeError when the variable was unset.
+        // Same shape (4 hex chars + 10 digits), no secret material.
+        sessionId: crypto.randomBytes(2).toString('hex') + Date.now().toString().substring(0, 10),
         port: r_port,
         report: rep,
         known_scanner: fs.readFileSync('./blackhole_list.txt', 'utf8').includes('exampleString')

@@ -3,6 +3,13 @@ const session = require('express-session');
 
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
+
+if (!SESSION_SECRET) {
+  throw new Error(
+    "Missing required SESSION_SECRET. Set it in the environment " +
+    "(see API/.env.example); it is deliberately not committed."
+  );
+}
 // console.log("testing if the session secret is printed", SESSION_SECRET);
 const sessionMiddleware = (session({
   secret: SESSION_SECRET,
