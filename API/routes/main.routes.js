@@ -180,15 +180,34 @@ router.post('/searchBy', authMiddleware.authenticate, (req, res) => {
 
 
 
-router.post('/scan', async (req, res) => {
+// Directory that /scan is allowed to read from. Resolved from __dirname so it
+// does not depend on the process working directory.
+const UPLOADS_DIR = path.resolve(__dirname, '../uploads');
+
+router.post('/scan', authMiddleware.authenticate, async (req, res) => {
 
   const APIKey = "apikey";
   // console.log("Received filename:", req.body.filename);
   const ip = req.headers['x-requestor-ip'];
   var port = req.headers['port']
-  
+
+  // Only ever scan a plain file name from inside UPLOADS_DIR. basename() strips
+  // any directory part; the resolved-prefix check is a second line of defence.
+  const requestedName = path.basename(String(req.body.filename || ''));
+  if (!requestedName || requestedName === '.' || requestedName === '..') {
+    return res.status(400).send('Invalid filename.');
+  }
+
+  const fileToScan = path.join(UPLOADS_DIR, requestedName);
+  if (!fileToScan.startsWith(UPLOADS_DIR + path.sep)) {
+    return res.status(400).send('Invalid filename.');
+  }
+
+  if (!fs.existsSync(fileToScan) || !fs.statSync(fileToScan).isFile()) {
+    return res.status(404).send('No such uploaded file.');
+  }
+
   const formData = new FormData();
-  const fileToScan = `./uploads/${req.body.filename}`;
   formData.append('file', fs.createReadStream(fileToScan));
 
   try {
